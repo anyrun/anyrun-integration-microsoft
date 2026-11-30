@@ -2,4 +2,4 @@ azure-functions
 azure-storage-file-share==12.3.0
 azure-storage-blob
 requests-toolbelt
-anyrun-sdk
+anyrun-sdk==1.17.2

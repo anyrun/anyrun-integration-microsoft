@@ -139,7 +139,7 @@ annotated-types==0.8.0 \
 anyrun-sdk==1.14.19 \
     --hash=sha256:53e97c75bc0576dfdd934e013d16608db0d418438109285a6f4b1237b5ca7c61 \
     --hash=sha256:ad057781c34072f9e6411d6caaa4a7bd9e39b0f3441bc46cf2cc54ed0d7e766e
-    # via -r ANYRUN-MDE-merge-ready-v9-2026-09-24/Microsoft Defender for Endpoint/ANYRUN-Sandbox-MDE/src/requirements.in
+    # via -r requirements.in
 attrs==26.1.0 \
     --hash=sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309 \
     --hash=sha256:d03ceb89cb322a8fd706d4fb91940737b6642aa36998fe130a9bc96c985eff32
@@ -149,19 +149,14 @@ azure-core==1.41.0 \
     --hash=sha256:f46ff5dfcd230f25cf1c19e8a34b8dc08a337b2503e268bb600a16c00db8ad5a
     # via
     #   azure-storage-blob
-    #   azure-storage-file-share
 azure-functions==1.25.0 \
     --hash=sha256:0d01e52c0871a01a65911bc163a0dfd7f09725ba43cea17a09909cc5d298c1d2 \
     --hash=sha256:3c737657110b6cfd14e6871515ab66c377b9ceecaca8dcbf5b391d2433424756
-    # via -r ANYRUN-MDE-merge-ready-v9-2026-09-24/Microsoft Defender for Endpoint/ANYRUN-Sandbox-MDE/src/requirements.in
+    # via -r requirements.in
 azure-storage-blob==12.30.0 \
     --hash=sha256:2cd74d4d5731e5eb6b8d5c5056ee115a5e88f8fdf22517b739836fda685018be \
     --hash=sha256:d415ac50b67a8da6b3ae7e9f1014b1b55cd7aafa0b8d4ca9b380568dc7360423
-    # via -r ANYRUN-MDE-merge-ready-v9-2026-09-24/Microsoft Defender for Endpoint/ANYRUN-Sandbox-MDE/src/requirements.in
-azure-storage-file-share==12.26.0 \
-    --hash=sha256:08cf8bc436df532cdb9bfdfce7bb10c5f1d83d51360954cd8eef56cbccf4300a \
-    --hash=sha256:c4117d311ed0fe15a963118fe934f33db0c91d706a13a45c7c8dcb969b2e9578
-    # via -r ANYRUN-MDE-merge-ready-v9-2026-09-24/Microsoft Defender for Endpoint/ANYRUN-Sandbox-MDE/src/requirements.in
+    # via -r requirements.in
 certifi==2026.7.22 \
     --hash=sha256:62f22742b58a1a33014a2b6b706588a8d7e2a88ae7bd1a6ebe8c992928483775 \
     --hash=sha256:741e2c3b351ddf169a738da9f2c048608ff7f2c5cc02f1ebc6b118bb090d5d55
@@ -491,7 +486,6 @@ cryptography==50.0.1 \
     --hash=sha256:ff838d62ec1bfce4f9ba7fa16f4a7b554cd8d0c299e6be37502161a660c84eef
     # via
     #   azure-storage-blob
-    #   azure-storage-file-share
 frozenlist==1.8.0 \
     --hash=sha256:0325024fe97f94c41c08872db482cf8ac4800d80e79222c6b0b7b162d5b13686 \
     --hash=sha256:032efa2674356903cd0261c4317a561a6850f3ac864a63fc1583147fb05a79b0 \
@@ -637,7 +631,6 @@ isodate==0.7.2 \
     --hash=sha256:4cd1aa0f43ca76f4a6c6c0292a85f40b35ec2e43e315b59f06e6d32171a953e6
     # via
     #   azure-storage-blob
-    #   azure-storage-file-share
 markupsafe==3.0.3 \
     --hash=sha256:0303439a41979d9e74d18ff5e2dd8c43ed6c6001fd40e5bf2e43f7bd9bbc523f \
     --hash=sha256:068f375c472b3e7acbe2d5318dea141359e6900156b5b2ba06a30b169086b91a \
@@ -1180,14 +1173,14 @@ requests==2.32.5 \
     --hash=sha256:2462f94637a34fd532264295e186976db0f5d453d1cdd31473c85a6a161affb6 \
     --hash=sha256:dbba0bac56e100853db0ea71b82b4dfd5fe2bf6d3754a8893c3af500cec7d7cf
     # via
-    #   -r ANYRUN-MDE-merge-ready-v9-2026-09-24/Microsoft Defender for Endpoint/ANYRUN-Sandbox-MDE/src/requirements.in
+    #   -r requirements.in
     #   anyrun-sdk
     #   azure-core
     #   requests-toolbelt
 requests-toolbelt==1.0.0 \
     --hash=sha256:7681a0a3d047012b5bdc0ee37d7f8f07ebe76ab08caeccfc3921ce23c88d5bc6 \
     --hash=sha256:cccfdd665f0a24fcf4726e690f65639d272bb0637b9b92dfd91a5568ccf6bd06
-    # via -r ANYRUN-MDE-merge-ready-v9-2026-09-24/Microsoft Defender for Endpoint/ANYRUN-Sandbox-MDE/src/requirements.in
+    # via -r requirements.in
 typing-extensions==4.16.0 \
     --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8 \
     --hash=sha256:dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5
@@ -1197,7 +1190,6 @@ typing-extensions==4.16.0 \
     #   anyrun-sdk
     #   azure-core
     #   azure-storage-blob
-    #   azure-storage-file-share
     #   pydantic
     #   pydantic-core
     #   typing-inspection
@@ -1353,3 +1345,7 @@ yarl==1.25.1 \
     --hash=sha256:f61964f235a43738bfac50da46fc4254943a7eea3051aeb0b6fc7c992c29fadc \
     --hash=sha256:fe01645169a2112aa1d4ebc3e4c5f029c5c8f97adfc32e5d37c993b39a994d75
     # via aiohttp
+
+# Manual comment queue dispatch
+azure-storage-queue==12.17.0 \
+    --hash=sha256:aaef08ee2613f84a3a85e60a059d29567361e5a2af455298bb0e529f0b47d5a1

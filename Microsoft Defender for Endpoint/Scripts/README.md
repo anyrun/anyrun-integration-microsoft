@@ -61,6 +61,7 @@ To install a connector manually instead, follow the connector guide:
      - `1` Audit (default): imports IOCs; Defender raises an alert on a match
      - `2` Block: imports IOCs and blocks them
      - `3` Do not import IOCs: keeps them only in the alert comments
+   - Sandbox launch mode (Sandbox only) — `1` Automatic (default), `2` Comment or `3` Both
    - ANY.RUN API key (masked input)
    - Approval of the listed Defender permissions
 5. Wait for the summary. It shows the deployed resources and links to the
@@ -87,6 +88,9 @@ Pass non-default options such as `-SandboxAnalysisPrivacyType owner` or
 | --- | --- |
 | `-Connector Sandbox` / `-Connector Feeds` | Skip the connector menu |
 | `-DefenderIndicatorAction Audit\|Block\|Disabled` | Sandbox IOC handling (Feeds: `Audit` or `Block`) |
+| `-SandboxLaunchMode Both` | Enable both automatic analysis and analyst commands. Use `Comment` for commands only or `Automatic` for new alerts only. |
+| `-SandboxCommentPollIntervalMinutes 5` | Check for commands every five minutes (default 1). |
+| `-SandboxBaseDomain any.run` | Set the ANY.RUN base domain (default `any.run`). |
 | `-SandboxAnalysisPrivacyType owner` | Private ANY.RUN tasks (default `bylink`; requires a plan that supports private tasks) |
 | `-FeedsIntervalHours 2` | How often TI Feeds runs (hours) |
 | `-FeedsMinimumConfidence 50` | Minimum indicator confidence for TI Feeds |

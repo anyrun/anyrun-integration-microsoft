@@ -18,66 +18,55 @@ class BoundedRequests:
         self.request_deadline = None
         super().__init__(*args, **kwargs)
 
-    async def _make_request_async(self, method, url, *args, **kwargs):
-        submitting = str(method).upper() == "POST" and urlsplit(url).path.rstrip(
-            "/"
-        ).endswith("/analysis")
+    def _bounded_request_timeout(self, timeout, requested):
+        deadlines = [
+            limit for limit in (self.deadline_monotonic, self.request_deadline) if limit is not None
+        ]
+        if deadlines:
+            remaining = min(deadlines) - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError('ANY.RUN job time budget expired before the HTTP request.')
+            timeout = min(timeout, remaining)
+        return min(requested or timeout, timeout)
 
+    async def _make_request_async(self, method, url, *args, **kwargs):
+        submitting = str(method).upper() == 'POST' and urlsplit(url).path.rstrip('/').endswith(
+            '/analysis'
+        )
         timeout = (
             Config.ANYRUN_SUBMIT_TIMEOUT_SECONDS
             if submitting
             else Config.ANYRUN_REQUEST_TIMEOUT_SECONDS
         )
-
-        deadlines = [
-            limit
-            for limit in (self.deadline_monotonic, self.request_deadline)
-            if limit is not None
-        ]
-
-        if deadlines:
-            remaining = min(deadlines) - time.monotonic()
-            if remaining <= 0:
-                raise TimeoutError(
-                    "ANY.RUN job time budget expired before the HTTP request."
-                )
-            timeout = min(timeout, remaining)
-        kwargs["request_timeout"] = min(
-            kwargs.get("request_timeout") or timeout, timeout
+        kwargs['request_timeout'] = self._bounded_request_timeout(
+            timeout, kwargs.get('request_timeout')
         )
-
         # SDK 1.14.19 wraps its own HTTP exception, losing status_code. Ask for
         # the raw response and classify it here, including non-JSON failures.
-        parse_response = kwargs.pop("parse_response", True)
+        parse_response = kwargs.pop('parse_response', True)
         try:
             response = await super()._make_request_async(
                 method, url, *args, parse_response=False, **kwargs
             )
-
             if not parse_response:
                 return response
             status = response.status_code if self._enable_requests else response.status
-
             try:
-                payload = (
-                    response.json() if self._enable_requests else await response.json()
-                )
-            except (ValueError, aiohttp.ContentTypeError):
+                payload = response.json() if self._enable_requests else await response.json()
+            except (ValueError, aiohttp.ContentTypeError) as error:
                 if status not in (200, 201, 202):
                     raise SandboxAPIError(
-                        status, "Response did not contain a JSON error body."
-                    )
+                        status, 'Response did not contain a JSON error body.'
+                    ) from error
                 raise
-
             if status not in (200, 201, 202):
                 description = (
-                    (payload.get("message") or payload.get("description"))
+                    (payload.get('message') or payload.get('description'))
                     if isinstance(payload, dict)
                     else None
                 )
-                raise SandboxAPIError(status, str(description or "Request rejected."))
+                raise SandboxAPIError(status, str(description or 'Request rejected.'))
             return payload
-
         except SandboxAPIError:
             # A classified HTTP response is not an unknown transport outcome,
             # even if JSON parsing attached a ClientError as its context.
@@ -89,16 +78,10 @@ class BoundedRequests:
             while cause is not None and id(cause) not in seen:
                 seen.add(id(cause))
                 if isinstance(
-                    cause,
-                    (
-                        aiohttp.ClientError,
-                        requests.RequestException,
-                        OSError,
-                        TimeoutError,
-                    ),
+                    cause, (aiohttp.ClientError, requests.RequestException, OSError, TimeoutError)
                 ):
                     raise SandboxTransportError(
-                        "ANY.RUN transport failed; request outcome is unknown."
+                        'ANY.RUN transport failed; request outcome is unknown.'
                     ) from error
                 cause = cause.__cause__ or cause.__context__
             raise

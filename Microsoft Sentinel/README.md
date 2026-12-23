@@ -8,6 +8,16 @@ ______________________________________________________________________
 
 # ANY.RUN Malware Sandbox Integration with Microsoft Sentinel 
 
+> [!WARNING]
+> **This repository is deprecated.**
+>
+> The ANY.RUN integration for Microsoft Sentinel has been officially published and is now maintained in the Microsoft Sentinel Solutions repository.
+>
+> **Please use the latest version here:**\
+> <https://github.com/Azure/Azure-Sentinel/tree/master/Solutions/ANYRUN>
+>
+> This repository is no longer updated and should not be used for new deployments.
+
 ## Overview
 
 This repository contains resources required for integrating Microsoft Sentinel with ANY.RUN Sandbox. 

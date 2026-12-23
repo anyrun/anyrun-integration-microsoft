@@ -62,7 +62,13 @@ param(
   [string]$SandboxLogicAppName,
   [string]$SandboxStorageAccountName,
   [string]$SandboxBlobContainerName = "anyrun-quarantine",
-  [ValidateSet("bylink", "owner")]
+  [ValidateSet("Automatic", "Comment", "Both")]
+  [string]$SandboxLaunchMode = "Automatic",
+  [ValidateRange(1, 72000)]
+  [int]$SandboxCommentPollIntervalMinutes = 1,
+  [ValidateNotNullOrEmpty()]
+  [string]$SandboxBaseDomain = "any.run",
+  [ValidateSet("bylink", "owner", "byteam")]
   [string]$SandboxAnalysisPrivacyType = "bylink",
 
   [string]$FeedsAppDisplayName = "ANYRUN-Feeds-MDE-Connector",
@@ -108,9 +114,9 @@ $RepositoryRef = "refs/heads/main"
 $script:Artifacts = @{
   Sandbox = @{
     Path = "ANYRUN-Sandbox-MDE"; FunctionDirectory = "ANYRUN-Sandbox-MDE-FA"
-    FunctionTemplate = "ANYRUN-Sandbox-MDE-FA.json"; FunctionTemplateSha256 = "b9a631d1f7eae1498c723691ddab95600fc95843cf6d5a5b686116fcee693fdd"
-    Package = "ANYRUN-Sandbox-MDE-FA.zip"; PackageSha256 = "96bb5ff6a54d5c9cfb245445aa21ace760264c93a4424e75ce892ea7c20aa0dd"
-    LogicTemplate = "ANYRUN-Sandbox-MDE-LA.json"; LogicTemplateSha256 = "1c1d080bb98cc8afa84cfb9e86e9f141175254e91fa34d6abd66c0e6eb186113"
+    FunctionTemplate = "ANYRUN-Sandbox-MDE-FA.json"; FunctionTemplateSha256 = "ac52bb70b228d298ae29f70391c3d3c181f4920cdc9fca128a8c389ac36a5800"
+    Package = "ANYRUN-Sandbox-MDE-FA.zip"; PackageSha256 = "652ec83913f1eeedba1849bb9f0fcdfd2c35d74700e78eb800610bccc4377762"
+    LogicTemplate = "ANYRUN-Sandbox-MDE-LA.json"; LogicTemplateSha256 = "a4e3d8f5735faf0073ac2f565396968149e010e80cc672190c520908bb8478af"
   }
   Feeds = @{
     Path = "ANYRUN-TI-Feeds-MDE"; FunctionDirectory = "ANYRUN-Feeds-MDE-FA"
@@ -1599,6 +1605,8 @@ function Get-FunctionTemplateParameters {
     $parameters.AzureStorageAccountKey = $StorageKey
     $parameters.AzureBlobContainerName = $SandboxBlobContainerName
     $parameters.ANYRUN_API_KEY = $ApiKey
+    $parameters.ANYRUN_BASE_DOMAIN = $SandboxBaseDomain
+    $parameters.launchMode = $SandboxLaunchMode
     $parameters.ConfigureEvidenceLifecyclePolicy = $ConfigureLifecyclePolicy
   } else {
     $parameters.anyrunApiKey = $ApiKey
@@ -1621,6 +1629,8 @@ function Get-LogicTemplateParameters {
       azureClientSecret   = $ClientSecret
       functionAppName     = $Names.FunctionApp
       analysisPrivacyType = $SandboxAnalysisPrivacyType
+      launchMode = $SandboxLaunchMode
+      commentPollIntervalMinutes = $SandboxCommentPollIntervalMinutes
     }
   }
   return @{
@@ -1815,7 +1825,7 @@ function Wait-FunctionRegistration {
 }
 
 function Get-ResourceProvisioningState {
-  param([string]$ResourceType, [string]$Name)
+  param([string]$ResourceType, [string]$Name, [string]$ExpectedState = "Enabled")
   if ($ResourceType -eq 'Microsoft.Logic/workflows') {
     # Query the workflow provider in the selected subscription directly rather
     # than inferring success from deployment status or the current Az context.
@@ -1837,7 +1847,7 @@ function Get-ResourceProvisioningState {
     Write-Host "  Confirmed Logic App ID : $expectedId" -ForegroundColor White
     Write-Host "  Logic App state        : $state" -ForegroundColor White
     Write-Host "  Open Logic App         : https://portal.azure.com/#resource$expectedId/overview" -ForegroundColor Cyan
-    if ($state -ne 'Enabled') { throw "Logic App '$Name' is '$state'; expected Enabled." }
+    if ($state -ne $ExpectedState) { throw "Logic App '$Name' is '$state'. Expected $ExpectedState." }
     if (-not $provisioningState) { return 'UNKNOWN' }
     return $provisioningState
   }
@@ -2104,7 +2114,7 @@ if ($existingConfiguration) {
     $clientSecret = ConvertTo-SecureValue -Value $existingClientSecret
   }
   if (-not $apiKey -and $existingApiKey) {
-    # The Sandbox template stores the key with the API-KEY prefix.
+    # Older Sandbox installations may store the API-KEY prefix.
     $apiKey = ConvertTo-SecureValue -Value ("$existingApiKey" -replace '^API-KEY\s+', '')
   }
   Write-Host "  Recovered $label credentials from the existing Function App settings." -ForegroundColor Green
@@ -2116,6 +2126,28 @@ if (-not $SkipFunctionApp) {
   $DefenderIndicatorAction = Select-IndicatorAction -ConnectorType $Connector -Requested $DefenderIndicatorAction `
     -WasPassed $indicatorActionWasPassed -ExistingValue $existingIndicatorAction
   Write-Host "  Indicator action: $DefenderIndicatorAction" -ForegroundColor Green
+}
+
+if ($isSandbox) {
+  $modes = @("Automatic", "Comment", "Both")
+  $existingMode = if ($existingConfiguration) {
+    Get-ObjectPropertyValue -InputObject $existingConfiguration.properties -Name "ANYRUN_LAUNCH_MODE"
+  }
+  $modePassed = $PSBoundParameters.ContainsKey("SandboxLaunchMode")
+  if ($existingMode -in $modes) {
+    if ($SkipFunctionApp -and $modePassed -and $existingMode -ne $SandboxLaunchMode) {
+      throw "SandboxLaunchMode must match the existing Function App when using -SkipFunctionApp."
+    }
+    if (-not $modePassed) { $SandboxLaunchMode = $existingMode }
+  }
+  if (-not $modePassed -and -not $NonInteractive -and -not $SkipFunctionApp) {
+    $choice = Read-Choice -Prompt "Choose how to start Sandbox analysis" -Values $modes `
+      -Options @("Automatic - new alerts", "Comment - analyst commands in alerts", "Both") `
+      -Default (1 + [array]::IndexOf($modes, $SandboxLaunchMode))
+    $SandboxLaunchMode = $modes[$choice - 1]
+  }
+  $SandboxLaunchMode = $modes | Where-Object { $_ -eq $SandboxLaunchMode }
+  Write-Host "  Sandbox launch mode: $SandboxLaunchMode" -ForegroundColor Green
 }
 
 $artifacts = Get-ConnectorArtifacts -ConnectorType $Connector
@@ -2206,10 +2238,17 @@ $functionState = Get-ResourceProvisioningState -ResourceType "Microsoft.Web/site
 Write-Host ("  {0,-20} : {1}" -f "$Connector Function App", $functionState) -ForegroundColor White
 if ($functionState -notin @("Running", "Succeeded")) { $verificationFailures.Add("$Connector Function App state is '$functionState'.") }
 if ($logicDeployed -or (-not $SkipLogicApp -and -not $identity.ConsentDeferred)) {
-  $logicState = Get-ResourceProvisioningState -ResourceType "Microsoft.Logic/workflows" -Name $logicAppName
+  $expectedAutomatic = if ($isSandbox -and $SandboxLaunchMode -eq "Comment") { "Disabled" } else { "Enabled" }
+  $logicState = Get-ResourceProvisioningState -ResourceType "Microsoft.Logic/workflows" -Name $logicAppName -ExpectedState $expectedAutomatic
   Write-Host ("  {0,-20} : {1}" -f "$Connector Logic App", $logicState) -ForegroundColor White
   if ($logicState -ne "Succeeded") { $verificationFailures.Add("$Connector Logic App state is '$logicState'.") }
   if ($isSandbox) {
+    $expectedComments = if ($SandboxLaunchMode -eq "Automatic") { "Disabled" } else { "Enabled" }
+    foreach ($suffix in @("-Comments", "-Comment-Analysis")) {
+      $workflowName = $logicAppName.Substring(0, [Math]::Min($logicAppName.Length, 80 - $suffix.Length)) + $suffix
+      $workflowState = Get-ResourceProvisioningState -ResourceType "Microsoft.Logic/workflows" -Name $workflowName -ExpectedState $expectedComments
+      if ($workflowState -ne "Succeeded") { $verificationFailures.Add("$workflowName state is '$workflowState'.") }
+    }
     $connectionState = Get-ApiConnectionStatus -Name "wdatp--anyrun-app"
     Write-Host ("  {0,-20} : {1}" -f "WDATP connection", $connectionState) -ForegroundColor White
     if ($connectionState -ne "Connected") { $verificationFailures.Add("WDATP API connection state is '$connectionState'.") }
@@ -2261,6 +2300,8 @@ if ($script:DeferredConsentUrls.Count -gt 0) {
   }
   if ($isSandbox) {
     $continuationArguments.Add("-SandboxAnalysisPrivacyType $(ConvertTo-PowerShellLiteral $SandboxAnalysisPrivacyType)")
+    $continuationArguments.Add("-SandboxLaunchMode $SandboxLaunchMode")
+    $continuationArguments.Add("-SandboxCommentPollIntervalMinutes $SandboxCommentPollIntervalMinutes")
   }
   $continuationArguments.Add("-SkipFunctionApp")
   Write-Host "    ./Deploy-ANYRUNMDEConnector.ps1 $($continuationArguments -join ' ')" -ForegroundColor Cyan

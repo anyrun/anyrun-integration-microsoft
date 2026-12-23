@@ -16,6 +16,34 @@ The enrichment process adds valuable context directly to the alert: comments inc
 
 This connector empowers SOC teams with deeper insights into potential threats, accelerating triage, reducing false positives, and enabling proactive hunting — all while leveraging ANY.RUN's interactive sandbox capabilities for real-time behavioral analysis.
 
+Choose a launch mode during deployment.
+
+| Mode | How analysis starts |
+|---|---|
+| **Automatic** | A new MDE alert triggers analysis of supported files and URLs in the alert. |
+| **Comment** | An analyst selects files or URLs for analysis by adding a command to an alert. |
+| **Both** | New alerts trigger analysis automatically. Analysts can also request analysis in alert comments. |
+
+**Analyze files and URLs from alert comments**
+
+In **Comment** or **Both** mode, open a Microsoft Defender Antivirus or EDR alert with the status New or In progress and add one of the commands below as a comment.
+
+Only files and URLs listed in the alert’s evidence can be submitted for analysis.
+
+| Example comment | What it does |
+|---|---|
+| `ANYRUN sample.exe` | Analyzes the file if its name is unique within the alert. |
+| `ANYRUN "C:\Users\...\sample.exe"` | Selects a file by its full path. |
+| `ANYRUN <SHA-256>` | Selects a file by its hash. Replace `<SHA-256>` with the 64-character hash from the alert. |
+| `ANYRUN https://example.com/file` | Analyzes the exact URL from the alert. |
+| `ANYRUN LIST` | Lists the files and URLs available for analysis in this alert without submitting them. |
+
+**Example of a file analysis in Microsoft Defender**
+
+Suppose the alert contains a single file named `sample.exe`. Add `ANYRUN sample.exe` as a comment to analyze it directly. The connector checks for new comments every minute by default. When analysis starts, it posts a link to the live ANY.RUN task. Once analysis is complete, the verdict, threat score, tags and report link appear in the same alert.
+
+<a href="images/071.png"><img src="images/071.png" alt="ANY.RUN analysis command and results in Microsoft Defender alert comments" width="600"></a>
+
 ## Requirements
 - Microsoft Defender for Endpoint
 - ANY.RUN API Key. To obtain it, please contact your [ANY.RUN account manager](https://app.any.run/contact-us/?utm_source=anyrungithub&utm_medium=documentation&utm_campaign=ms_defender_sandbox&utm_content=linktocontactus) directly or fill out [the request form](https://any.run/demo/?utm_source=anyrungithub&utm_medium=documentation&utm_campaign=ms_defender_sandbox&utm_content=linktodemo).
@@ -38,6 +66,8 @@ Function App and Logic App for the Sandbox connector.
 
 To use it, follow the [installer guide](https://github.com/anyrun/anyrun-integration-microsoft/tree/main/Microsoft%20Defender%20for%20Endpoint/Scripts) and choose
 **Sandbox** when the installer asks for the connector.
+
+Select **Automatic**, **Comment** or **Both** when prompted for the Sandbox launch mode.
 
 ### Manual installation
 
@@ -153,6 +183,7 @@ the template grants the Function App managed identity
 | AzureStorageAccountKey       | Azure Blob Storage Account Key.                                             |
 | AzureStorageConnectionString | Azure Blob Storage Account Connection string.                               |
 | AzureBlobContainerName       | Azure Blob Storage Container Name. Default: `anyrun-quarantine`.           |
+| launchMode                   | Select `Automatic` (default), `Comment` or `Both`. Use the same mode for both deployment steps. |
 | ANYRUN_API_KEY               | API Key of your ANY.RUN Account.                                            |
 | ANYRUN_BASE_DOMAIN           | The base domain for the ANY.RUN connection. By default, the domain is `any.run`.            |
 | DefenderIndicatorAction      | `Audit` (default; alert on match), `Block`, or `Disabled` (do not import IOCs into Defender; they stay in alert comments). |
@@ -178,7 +209,9 @@ the template grants the Function App managed identity
 | azureClientId                   | Azure Client ID for authentication (ID of the App Registration created before). |
 | azureClientSecret               | Azure Client Secret for authentication.                                     |
 | functionAppName                 | Name of the Function App deplyed before.                                    |
-| analysisPrivacyType             | `bylink` (default) or `owner`.              |
+| analysisPrivacyType             | `bylink` (default), `owner` or `byteam`. |
+| launchMode                      | Select the same mode as in the Function App. |
+| commentPollIntervalMinutes      | How often to check for commands in `Comment` or `Both` mode. The default is one minute. |
 
 
 ## Microsoft Defender for Endpoint Configuration
